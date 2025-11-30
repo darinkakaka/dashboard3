@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard Ventas Fundas Termo 2025</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f5f5f5; }
+    header { background: #1f2933; color: white; padding: 16px 24px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0 0; font-size: 13px; color: #e5e7eb; }
+    .container { padding: 20px 24px 40px 24px; }
+    .filters { background: white; padding: 12px 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .filters label { font-size: 13px; margin-right: 4px; }
+    .filters select, .filters input[type="checkbox"] { font-size: 13px; }
+    .filters .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px 16px; max-height: 120px; overflow: auto; padding-right: 6px; }
+    .filters .checkbox-item { font-size: 13px; white-space: nowrap; }
+    .content { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr); gap: 16px; align-items: flex-start; }
+    @media (max-width: 900px) { .content { grid-template-columns: 1fr; } }
+    .card { background: white; border-radius: 8px; padding: 12px 16px 16px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h2 { margin: 0 0 8px 0; font-size: 16px; }
+    .card small { color: #6b7280; font-size: 11px; }
+    #summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 8px; }
+    .metric { background: #f9fafb; border-radius: 6px; padding: 8px 10px; border: 1px solid #e5e7eb; }
+    .metric-title { font-size: 11px; color: #6b7280; margin-bottom: 2px; }
+    .metric-value { font-size: 16px; font-weight: bold; color: #111827; }
+    .metric-sub { font-size: 11px; color: #6b7280; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+    th, td { border: 1px solid #e5e7eb; padding: 4px 6px; text-align: right; }
+    th { background: #f3f4f6; font-weight: 600; }
+    th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: #ffffff; }
+    tbody tr:nth-child(even) td { background: #f9fafb; }
+    canvas { width: 100%; height: 320px; }
+    .footer { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .chip { background: #eef2ff; color: #4338ca; border-radius: 999px; padding: 2px 8px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dashboard de Ventas - Fundas para Termos 2025</h1>
+    <p>Interactivo: filtra por categorías de producto y analiza las ventas mensuales.</p>
+  </header>
+  <div class="container">
+    <div class="filters">
+      <div>
+        <label for="productFilter"><strong>Categorías de producto</strong></label>
+        <div class="checkbox-group" id="productCheckboxes"></div>
+      </div>
+      <div>
+        <label><input type="checkbox" id="selectAll" checked /> Seleccionar todas</label>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <h2>Evolución mensual de ventas</h2>
+        <small>Líneas por categoría seleccionada. Pasa el cursor por un punto para ver el detalle.</small>
+        <canvas id="salesChart"></canvas>
+      </div>
+      <div class="card">
+        <h2>Resumen</h2>
+        <small>Totales y mejor categoría para el rango actual de selección.</small>
+        <div id="summary"></div>
+        <h2 style="margin-top: 14px;">Tabla de datos</h2>
+        <small>Solo categorías seleccionadas.</small>
+        <div style="max-height: 260px; overflow: auto; margin-top: 4px;">
+          <table id="dataTable"></table>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      Hecho con Julius · Archivo autónomo HTML (no requiere servidor). · Datos: Ventas fundas termo 2025
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const rawData = [{"Mes": "Enero", "EcoRÃºstica": 45, "Denim Reborn": 30, "NeonFlex": 25, "CorkNature": 35, "TechFoam": 20, "FurPop": 40, "MetalSkin": 15, "Servicio PrintMyThermo": 18, "CrystalClear": 28, "BioSkin": "34"}, {"Mes": "Febrero", "EcoRÃºstica": 38, "Denim Reborn": 28, "NeonFlex": 20, "CorkNature": 32, "TechFoam": 18, "FurPop": 38, "MetalSkin": 14, "Servicio PrintMyThermo": 16, "CrystalClear": 26, "BioSkin": "30"}, {"Mes": "Marzo", "EcoRÃºstica": 50, "Denim Reborn": 35, "NeonFlex": 22, "CorkNature": 40, "TechFoam": 25, "FurPop": 45, "MetalSkin": 20, "Servicio PrintMyThermo": 22, "CrystalClear": 32, "BioSkin": "38"}, {"Mes": "Abril", "EcoRÃºstica": 60, "Denim Reborn": 40, "NeonFlex": 30, "CorkNature": 48, "TechFoam": 35, "FurPop": 55, "MetalSkin": 28, "Servicio PrintMyThermo": 30, "CrystalClear": 40, "BioSkin": "45"}, {"Mes": "Mayo", "EcoRÃºstica": 72, "Denim Reborn": 55, "NeonFlex": 40, "CorkNature": 60, "TechFoam": 50, "FurPop": 65, "MetalSkin": 35, "Servicio PrintMyThermo": 38, "CrystalClear": 48, "BioSkin": "55"}, {"Mes": "Junio", "EcoRÃºstica": 80, "Denim Reborn": 60, "NeonFlex": 45, "CorkNature": 66, "TechFoam": 58, "FurPop": 70, "MetalSkin": 40, "Servicio PrintMyThermo": 45, "CrystalClear": 55, "BioSkin": "65"}, {"Mes": "Julio", "EcoRÃºstica": 77, "Denim Reborn": 65, "NeonFlex": 50, "CorkNature": 70, "TechFoam": 62, "FurPop": 75, "MetalSkin": 44, "Servicio PrintMyThermo": 50, "CrystalClear": 60, "BioSkin": "72"}, {"Mes": "Agosto", "EcoRÃºstica": 85, "Denim Reborn": 70, "NeonFlex": 55, "CorkNature": 78, "TechFoam": 70, "FurPop": 88, "MetalSkin": 52, "Servicio PrintMyThermo": 58, "CrystalClear": 68, "BioSkin": "80"}, {"Mes": "Septiembre", "EcoRÃºstica": 90, "Denim Reborn": 75, "NeonFlex": 60, "CorkNature": 85, "TechFoam": 78, "FurPop": 95, "MetalSkin": 60, "Servicio PrintMyThermo": 66, "CrystalClear": 75, "BioSkin": "88"}, {"Mes": "Octubre", "EcoRÃºstica": 95, "Denim Reborn": 82, "NeonFlex": 68, "CorkNature": 92, "TechFoam": 85, "FurPop": 100, "MetalSkin": 70, "Servicio PrintMyThermo": 75, "CrystalClear": 82, "BioSkin": "96S"}, {"Mes": "Noviembre", "EcoRÃºstica": 110, "Denim Reborn": 95, "NeonFlex": 80, "CorkNature": 105, "TechFoam": 98, "FurPop": 120, "MetalSkin": 85, "Servicio PrintMyThermo": 90, "CrystalClear": 95, "BioSkin": "110"}, {"Mes": "Diciembre", "EcoRÃºstica": 125, "Denim Reborn": 105, "NeonFlex": 95, "CorkNature": 120, "TechFoam": 110, "FurPop": 140, "MetalSkin": 100, "Servicio PrintMyThermo": 110, "CrystalClear": 108, "BioSkin": "130"}];
+    const productColumns = ["EcoRÃºstica", "Denim Reborn", "NeonFlex", "CorkNature", "TechFoam", "FurPop", "MetalSkin", "Servicio PrintMyThermo", "CrystalClear", "BioSkin"];
+    const monthColumn = "Mes";
+
+    const data = JSON.parse(rawData);
+    const products = JSON.parse(productColumns);
+    const monthCol = JSON.parse(monthColumn);
+
+    const state = {
+      selectedProducts: new Set(products)
+    };
+
+    function buildProductCheckboxes() {
+      const container = document.getElementById('productCheckboxes');
+      container.innerHTML = '';
+      products.forEach(name => {
+        const wrap = document.createElement('div');
+        wrap.className = 'checkbox-item';
+        const id = 'prod_' + name.replace(/\s+/g, '_');
+        wrap.innerHTML = '<label><input type="checkbox" id="' + id + '" data-name="' + name + '" checked> ' + name + '</label>';
+        container.appendChild(wrap);
+      });
+      container.addEventListener('change', function (evt) {
+        const target = evt.target;
+        if (target && target.matches('input[type="checkbox"][data-name]')) {
+          const name = target.getAttribute('data-name');
+          if (target.checked) { state.selectedProducts.add(name); }
+          else { state.selectedProducts.delete(name); }
+          syncSelectAllCheckbox();
+          updateAll();
+        }
+      });
+    }
+
+    function syncSelectAllCheckbox() {
+      const selectAll = document.getElementById('selectAll');
+      if (state.selectedProducts.size === products.length) {
+        selectAll.checked = true;
+        selectAll.indeterminate = false;
+      } else if (state.selectedProducts.size === 0) {
+        selectAll.checked = false;
+        selectAll.indeterminate = false;
+      } else {
+        selectAll.indeterminate = true;
+      }
+    }
+
+    function initSelectAll() {
+      const selectAll = document.getElementById('selectAll');
+      selectAll.addEventListener('change', function () {
+        const check = selectAll.checked;
+        const boxes = document.querySelectorAll('#productCheckboxes input[type="checkbox"][data-name]');
+        state.selectedProducts = new Set();
+        boxes.forEach(box => {
+          box.checked = check;
+          if (check) { state.selectedProducts.add(box.getAttribute('data-name')); }
+        });
+        selectAll.indeterminate = false;
+        updateAll();
+      });
+    }
+
+    let chartInstance = null;
+
+    function buildChartConfig() {
+      const labels = data.map(row => row[monthCol]);
+      const palette = [
+        '#2563eb','#ef4444','#10b981','#f59e0b','#8b5cf6','#ec4899','#22c55e','#0ea5e9','#6366f1','#14b8a6','#f97316','#a855f7'
+      ];
+      const selected = Array.from(state.selectedProducts);
+      const datasets = selected.map((name, idx) => {
+        const color = palette[idx % palette.length];
+        return {
+          label: name,
+          data: data.map(row => Number(row[name]) || 0),
+          borderColor: color,
+          backgroundColor: color,
+          tension: 0.25,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          fill: false
+        };
+      });
+      return { labels, datasets };
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('salesChart').getContext('2d');
+      const configData = buildChartConfig();
+      const config = {
+        type: 'line',
+        data: configData,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              mode: 'index',
+              intersect: false
+            }
+          },
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: 'Unidades vendidas' }
+            },
+            x: {
+              title: { display: true, text: 'Mes' }
+            }
+          }
+        }
+      };
+      if (chartInstance) { chartInstance.destroy(); }
+      chartInstance = new Chart(ctx, config);
+    }
+
+    function renderSummary() {
+      const container = document.getElementById('summary');
+      const selected = Array.from(state.selectedProducts);
+      if (!selected.length) {
+        container.innerHTML = '<div class="metric"><div class="metric-title">Sin categorías</div><div class="metric-value">Selecciona al menos una categoría</div></div>';
+        return;
+      }
+      let total = 0;
+      let perProductTotals = {};
+      products.forEach(p => perProductTotals[p] = 0);
+      data.forEach(row => {
+        selected.forEach(name => {
+          const val = Number(row[name]) || 0;
+          total += val;
+          perProductTotals[name] += val;
+        });
+      });
+      let bestProduct = selected[0];
+      let bestVal = perProductTotals[bestProduct];
+      selected.forEach(name => {
+        if (perProductTotals[name] > bestVal) {
+          bestVal = perProductTotals[name];
+          bestProduct = name;
+        }
+      });
+      const avgPerMonth = total / data.length;
+      const metricsHtml = [
+        '<div class="metric">' +
+          '<div class="metric-title">Total unidades (categorías seleccionadas)</div>' +
+          '<div class="metric-value">' + total.toLocaleString('es-ES') + '</div>' +
+          '<div class="metric-sub">' + selected.length + ' categorías · ' + data.length + ' meses</div>' +
+        '</div>',
+        '<div class="metric">' +
+          '<div class="metric-title">Promedio mensual</div>' +
+          '<div class="metric-value">' + avgPerMonth.toFixed(1) + '</div>' +
+          '<div class="metric-sub">Suma de todas las categorías seleccionadas</div>' +
+        '</div>',
+        '<div class="metric">' +
+          '<div class="metric-title">Mejor categoría (total 2025)</div>' +
+          '<div class="metric-value">' + bestProduct + '</div>' +
+          '<div class="metric-sub">' + perProductTotals[bestProduct].toLocaleString('es-ES') + ' unidades</div>' +
+        '</div>'
+      ];
+      container.innerHTML = metricsHtml.join('');
+    }
+
+    function renderTable() {
+      const table = document.getElementById('dataTable');
+      const selected = Array.from(state.selectedProducts);
+      if (!selected.length) {
+        table.innerHTML = '<thead><tr><th>' + monthCol + '</th></tr></thead><tbody></tbody>';
+        return;
+      }
+      let thead = '<thead><tr><th>' + monthCol + '</th>';
+      selected.forEach(name => { thead += '<th>' + name + '</th>'; });
+      thead += '</tr></thead>';
+      let tbody = '<tbody>';
+      data.forEach(row => {
+        tbody += '<tr><td>' + row[monthCol] + '</td>';
+        selected.forEach(name => {
+          const val = Number(row[name]) || 0;
+          tbody += '<td>' + val.toLocaleString('es-ES') + '</td>';
+        });
+        tbody += '</tr>';
+      });
+      tbody += '</tbody>';
+      table.innerHTML = thead + tbody;
+    }
+
+    function updateAll() {
+      renderChart();
+      renderSummary();
+      renderTable();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      buildProductCheckboxes();
+      initSelectAll();
+      updateAll();
+    });
+  </script>
+</body>
+</html>
